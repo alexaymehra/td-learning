@@ -1,6 +1,17 @@
 import matplotlib.pyplot as plt
 import numpy as np
 
+"""
+TD learning code for a basic problem setup
+- 2 states (A and B)
+- R(A) = 1, R(B) = 0
+- P(A|A) = 0.5, P(B|A) = 0.5
+- P(A|B) = 1.0, P(B|B) = 0.0
+- discount factor = 0.5
+
+When you solve the system, you find V(A) = 1.6 and V(B) = 0.8
+"""
+
 r = {"A": 1, "B": 0}
 discount_factor = 0.5
 true_V = {"A": 1.6, "B": 0.8}
@@ -46,6 +57,15 @@ step_sizes = [1, 0.5, 0.2, 0.1, 0.05, 0.02, 0.01]
 num_steps = 200_000
 num_seeds = 5   # repeat each alpha with different random seeds and average
 
+def analytic_A(alpha): 
+    return (8 - alpha) / (5 - 0.5 * alpha)
+
+def analytic_B(alpha):
+    return 3 * analytic_A(alpha) - 4
+
+alpha_grid = np.linspace(0, 1, 200)   # 200 points for a smooth curve
+analytic = {"A": analytic_A(alpha_grid), "B": analytic_B(alpha_grid)}
+
 avg_A, avg_B = [], []
 for alpha in step_sizes:
     a_runs, b_runs = [], []
@@ -61,12 +81,12 @@ plot_histories([1, 0.1, 0.01], num_steps=5000)
 
 fig, axes = plt.subplots(1, 2, figsize=(10, 4))
 for ax, s, avgs in zip(axes, ["A", "B"], [avg_A, avg_B]):
-    ax.plot(step_sizes, avgs, marker="o", label=f"average TD estimate of V({s})")
+    ax.plot(alpha_grid, analytic[s], color="black", label="analytic steady state")
+    ax.plot(step_sizes, avgs, "o", color="tab:blue", label="simulation (avg of 5 seeds)")
     ax.axhline(true_V[s], color="red", linestyle="--", label="true value")
-    ax.set_xscale("log")
-    ax.set_xlabel("step size alpha (log scale)")
-    ax.set_ylabel(f"average V({s}), second half of run")
+    ax.set_xlabel("step size alpha")
+    ax.set_ylabel(f"long-run average V({s})")
     ax.set_title(f"State {s}")
     ax.legend()
 plt.tight_layout()
-plt.show()   # or plt.savefig("sweep.png", dpi=150)
+plt.show()
